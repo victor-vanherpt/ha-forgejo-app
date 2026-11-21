@@ -61,18 +61,19 @@ prerelease, the branch and the images.
 night (and on demand from the Actions tab). It runs `mise run forgejo:pin` on
 top of `main` and, when a newer stable Forgejo release exists, opens a PR from
 the `forgejo-update` branch with the new version, checksums, app version and
-changelog entry. If that PR is still open when `main` moves on, the next run
-replaces it (deleting the branch closes it) with a new one, so its version keeps
-matching what a squash merge will produce.
+changelog entry. If that PR is still open when `main` moves on or a newer
+release comes out, the next run closes it and opens a new one, so its version
+keeps matching what a squash merge will produce.
 
-Check the linked Forgejo release notes before merging: Forgejo sometimes
-advises against upgrading to a release.
+The PR links to the Forgejo release notes.
 
 Nothing in the workflow can change `main`; you merge the PR. The work is split
 so each credential can do only its part:
 
 - **Check for a new Forgejo release** runs mise and the pin task with a
-  read-only token.
+  read-only token. Its change is only taken if it touches nothing but
+  `forgejo/Dockerfile`, `forgejo/config.yaml` and `forgejo/CHANGELOG.md`, since
+  PR CI runs the repository's scripts with permission to publish.
 - **Open the pull request** runs no third-party code. Its short-lived job token
   (Contents write) pushes the `forgejo-update` branch; the ruleset on `main`
   keeps it off `main`. PRs opened with the job token don't start CI, so the PR

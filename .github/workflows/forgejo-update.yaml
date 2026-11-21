@@ -90,6 +90,15 @@ jobs:
         run: |
           git switch -c "${BRANCH}"
           base64 -d <<< "${PATCH}" | git apply --index
+          # The patch comes from a job that runs third-party tooling, and PR CI
+          # runs the repository's scripts with permission to publish. Only take
+          # the files the pin is meant to change.
+          unexpected=$(git diff --cached --no-renames --name-only |
+            grep -vxF -e forgejo/Dockerfile -e forgejo/config.yaml -e forgejo/CHANGELOG.md || true)
+          if [[ -n "${unexpected}" ]]; then
+            echo "::error::The update changes files it shouldn't: ${unexpected//$'\n'/, }"
+            exit 1
+          fi
           git \
             -c user.name="github-actions[bot]" \
             -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
@@ -102,8 +111,9 @@ jobs:
       #
       # A changed branch is deleted and pushed anew rather than force-pushed:
       # pushes with the job token don't start CI on an open PR, and the job
-      # token may not move a branch across main's workflow changes. Deleting the
-      # branch closes its PR; the next step opens a new one.
+      # token may not move a branch across main's workflow changes. The next
+      # step closes the outdated PR (deleting its branch leaves it open) and
+      # opens a new one.
       - name: Push the update branch
         id: push
         env:
@@ -143,8 +153,10 @@ jobs:
           workflow="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/main/.github/workflows/forgejo-update.yaml"
           body="Updates Forgejo from ${CURRENT} to ${LATEST} (app version ${VERSION}).
 
-          Check the [release notes](https://codeberg.org/forgejo/forgejo/releases/tag/v${LATEST}) before
-          merging: Forgejo sometimes advises against upgrading to a release.
+          [Release notes](https://codeberg.org/forgejo/forgejo/releases/tag/v${LATEST})
 
           Opened by the nightly [Forgejo update](${workflow}) workflow."
+          for number in $(gh pr list --head "${BRANCH}" --state open --json number --jq '.[].number'); do
+            gh pr close "${number}" --comment "Replaced by a newer update."
+          done
           gh pr create --base main --head "${BRANCH}" --title "Update Forgejo to ${LATEST}" --body "${body}"
