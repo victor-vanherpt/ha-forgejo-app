@@ -1,5 +1,9 @@
 # Changelog
 
+## 17.0.3-29
+
+- Update Forgejo to [17.0.3](https://codeberg.org/forgejo/forgejo/releases/tag/v17.0.3)
+
 ## 17.0.2-28
 
 - Update Forgejo to [17.0.2](https://codeberg.org/forgejo/forgejo/releases/tag/v17.0.2)
