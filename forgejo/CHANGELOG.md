@@ -1,5 +1,9 @@
 # Changelog
 
+## 17.0.5-30
+
+- Update Forgejo to [17.0.5](https://codeberg.org/forgejo/forgejo/releases/tag/v17.0.5)
+
 ## 17.0.2-29
 
 - The nightly Forgejo update closes its outdated PR before opening a new one, instead of failing because that PR is still open
